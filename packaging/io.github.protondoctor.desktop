@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Proton Doctor
+GenericName=Game troubleshooter
+Comment=Find out why a Steam or Proton game won't run
+Exec=proton-doctor
+Icon=io.github.protondoctor
+Terminal=false
+Categories=Game;
+Keywords=steam;proton;wine;vulkan;mangohud;
+StartupNotify=true

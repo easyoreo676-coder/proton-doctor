@@ -1,0 +1,241 @@
+{
+  "name": "Built-in log patterns",
+  "version": "1",
+  "description": "Known Proton, Wine, DXVK, VKD3D and Steam log messages",
+  "patterns": [
+    {
+      "id": "log.no-space",
+      "title": "The disk ran out of space",
+      "severity": "critical",
+      "confidence": "confirmed",
+      "area": "storage",
+      "any": ["No space left on device", "ENOSPC"],
+      "explanation": "Something tried to write a file and the drive was full. Games, shader caches and Proton prefixes fail in strange ways when this happens.",
+      "fixes": [{ "title": "Free up space", "steps": ["Delete or move files from the drive that holds your Steam library, then start the game again."] }]
+    },
+    {
+      "id": "log.vulkan-init",
+      "title": "Vulkan failed to start inside the game",
+      "severity": "critical",
+      "confidence": "likely",
+      "area": "graphics",
+      "any": ["vkCreateInstance failed", "Failed to create Vulkan instance", "DXVK: No adapters found", "VK_ERROR_INCOMPATIBLE_DRIVER", "VK_ERROR_INITIALIZATION_FAILED", "err:vulkan:wine_vk_init", "Failed to load libvulkan", "vkd3d-proton: Failed to create instance", "No Vulkan adapters found"],
+      "explanation": "Proton turns the game's DirectX calls into Vulkan. The log shows Vulkan could not be started, so the game cannot draw anything. This is usually a driver problem rather than a problem with the game.",
+      "fixes": [
+        { "title": "Check your graphics driver", "steps": ["Open System health and look at the Vulkan section. If it shows a problem, fix that first.", "If you updated your graphics driver recently, restart your computer."] },
+        { "title": "Make sure 32-bit Vulkan is installed", "steps": ["32-bit games need the 32-bit Vulkan driver. System health shows whether it is installed."] }
+      ]
+    },
+    {
+      "id": "log.vk-extension",
+      "title": "Your Vulkan driver is missing a feature the game needs: {captures}",
+      "severity": "critical",
+      "confidence": "likely",
+      "area": "graphics",
+      "any": ["Required Vulkan extension", "required extension not supported"],
+      "capture": ["Required Vulkan extension ", " not supported"],
+      "explanation": "DXVK or VKD3D needs a Vulkan feature that your driver does not provide. Either the driver is too old, or the graphics card is too old for this Proton version.",
+      "fixes": [
+        { "title": "Update your graphics driver", "steps": ["Install the newest driver your distribution offers, then restart."] },
+        { "title": "Try an older Proton version", "steps": ["Older Proton versions ship older DXVK, which needs fewer Vulkan features. In Steam: game Properties > Compatibility > choose an older Proton."] }
+      ]
+    },
+    {
+      "id": "log.device-lost",
+      "title": "The graphics card stopped responding",
+      "severity": "critical",
+      "confidence": "likely",
+      "area": "graphics",
+      "any": ["VK_ERROR_DEVICE_LOST", "DxvkDevice: Device lost", "DXGI_ERROR_DEVICE_REMOVED", "DXGI_ERROR_DEVICE_HUNG", "D3D device being lost", "vkd3d: Device lost", "amdgpu: The CS has been rejected", "ring gfx timeout"],
+      "explanation": "The GPU hung or crashed while the game was running. Common causes are driver bugs, unstable overclocks, overheating, or a bug in the game or translation layer that the driver could not recover from.",
+      "fixes": [
+        { "title": "Rule out the hardware", "steps": ["Remove any GPU overclock or undervolt.", "Check the Performance page for high GPU temperatures while the game runs."] },
+        { "title": "Try a different Proton or driver version", "steps": ["Switch the game to Proton Experimental or an older Proton in its Properties > Compatibility.", "Update your graphics driver."] }
+      ]
+    },
+    {
+      "id": "log.out-of-vram",
+      "title": "The game ran out of video memory",
+      "severity": "warning",
+      "confidence": "likely",
+      "area": "graphics",
+      "any": ["VK_ERROR_OUT_OF_DEVICE_MEMORY", "DxvkMemoryAllocator: Memory allocation failed", "Memory allocation failed", "VK_ERROR_OUT_OF_HOST_MEMORY", "E_OUTOFMEMORY"],
+      "explanation": "The game asked for more graphics memory than was available. This causes crashes, missing textures or heavy stutter.",
+      "fixes": [{ "title": "Lower memory-heavy settings", "steps": ["Lower texture quality and resolution in the game's settings.", "Close other programs that use the GPU, such as browsers with hardware acceleration."] }]
+    },
+    {
+      "id": "log.prefix-broken",
+      "title": "The game's Proton prefix looks damaged",
+      "severity": "critical",
+      "confidence": "likely",
+      "area": "game",
+      "any": ["could not load kernel32.dll", "wine client error", "wineserver: could not", "err:module:__wine_process_init", "could not load ntdll.so", "wine: failed to initialize"],
+      "explanation": "The Proton prefix is the small Windows environment Proton keeps for each game. These messages mean Wine could not even start inside it, which usually happens after a prefix was created by a very different Proton version or was partly deleted.",
+      "repair": "prefix-reset",
+      "fixes": [{ "title": "Reset the prefix", "steps": ["Proton Doctor can move the prefix aside so Steam builds a fresh one. The old one is kept so you can undo."] }]
+    },
+    {
+      "id": "log.missing-dll",
+      "title": "Windows libraries the game needs are missing: {captures}",
+      "severity": "warning",
+      "confidence": "likely",
+      "area": "game",
+      "any": ["err:module:import_dll Library", "err:module:load_dll"],
+      "capture": ["import_dll Library ", " (which"],
+      "explanation": "The game tried to load Windows DLLs that are not in its folder or in the Proton prefix. If one of them is essential, the game exits during startup.",
+      "fixes": [
+        { "title": "Verify the game files", "steps": ["In Steam: right-click the game > Properties > Installed Files > Verify integrity of game files."] },
+        { "title": "Install the runtime with protontricks", "steps": ["Libraries like msvcp140 or d3dx9 come from Microsoft runtimes. protontricks can install them into the game's prefix, for example vcrun2022 or d3dx9."], "commands": ["protontricks APPID vcrun2022"] }
+      ]
+    },
+    {
+      "id": "log.dll-init",
+      "title": "The game could not load its libraries",
+      "severity": "critical",
+      "confidence": "likely",
+      "area": "game",
+      "any": ["err:module:LdrInitializeThunk", "err:module:attach_dll"],
+      "explanation": "Wine failed while loading the DLLs the game depends on, so the game stopped before it could run. This usually comes together with missing DLL messages.",
+      "fixes": [{ "title": "Verify the game files", "steps": ["In Steam: right-click the game > Properties > Installed Files > Verify integrity of game files.", "Then try another Proton version in Properties > Compatibility."] }]
+    },
+    {
+      "id": "log.crash",
+      "title": "The game crashed",
+      "severity": "critical",
+      "confidence": "likely",
+      "area": "game",
+      "any": ["Unhandled page fault", "wine: Unhandled exception", "Unhandled exception: page fault", "err:seh:NtRaiseException", "Unhandled exception 0x", "EXCEPTION_ACCESS_VIOLATION"],
+      "explanation": "The game hit an error it could not recover from. The log alone does not say why. Other findings in this diagnosis may point at the cause. If not, a different Proton version often helps.",
+      "fixes": [
+        { "title": "Try a different Proton version", "steps": ["In Steam: game Properties > Compatibility > force a specific version. Try Proton Experimental first, then an older stable version."] },
+        { "title": "Check community reports", "steps": ["Search for the game on ProtonDB. Other players often list launch options or Proton versions that work."] }
+      ]
+    },
+    {
+      "id": "log.anticheat",
+      "title": "The game uses anti-cheat",
+      "severity": "warning",
+      "confidence": "possible",
+      "area": "game",
+      "any": ["EasyAntiCheat", "Easy Anti-Cheat", "BattlEye", "BEService", "vgk.sys", "XIGNCODE", "nProtect", "Anti-Cheat"],
+      "explanation": "Anti-cheat only works under Proton when the game's developer has enabled Linux support. If they have not, the game closes or refuses to join online matches, and no setting on your side can change that.",
+      "fixes": [{ "title": "Check whether Linux is allowed", "steps": ["Look the game up on areweanticheatyet.com or ProtonDB to see whether its anti-cheat is enabled for Proton."] }]
+    },
+    {
+      "id": "log.steam-api",
+      "title": "The game could not talk to Steam",
+      "severity": "warning",
+      "confidence": "likely",
+      "area": "steam",
+      "any": ["SteamAPI_Init() failed", "[S_API FAIL]", "SteamAPI_Init failed"],
+      "explanation": "Most Steam games need the Steam client running and logged in. This message appears when the game starts outside Steam, Steam is still starting, or Steam runs under a different user.",
+      "fixes": [{ "title": "Start the game from Steam", "steps": ["Make sure Steam is running and logged in, then launch the game from your Steam library."] }]
+    },
+    {
+      "id": "log.runtime-container",
+      "title": "Steam's runtime container failed to start",
+      "severity": "critical",
+      "confidence": "likely",
+      "area": "steam",
+      "any": ["]: E: ", "bwrap: ", "pressure-vessel-wrap: E:", "Failed to set up container"],
+      "explanation": "Steam runs Proton inside a container called pressure-vessel. It reported an error, which can happen when a Steam Linux Runtime download is broken or a library folder is on a drive the container cannot reach.",
+      "fixes": [
+        { "title": "Verify the Steam Linux Runtime", "steps": ["In Steam, find 'Steam Linux Runtime' in your library (enable Tools in the filter), right-click it > Properties > Installed Files > Verify integrity."] },
+        { "title": "Check unusual library locations", "steps": ["Libraries on network drives or drives mounted with noexec can stop the container. Try moving the game to a library on a normal local drive."] }
+      ]
+    },
+    {
+      "id": "log.mono",
+      "title": "The game needs .NET, which is missing",
+      "severity": "warning",
+      "confidence": "likely",
+      "area": "game",
+      "any": ["Wine Mono is not installed", "CLRRuntimeInfo_GetRuntimeHost", "err:mscoree"],
+      "explanation": "The game uses .NET. Proton normally provides Wine Mono for this, but it was not available in the game's prefix.",
+      "fixes": [{ "title": "Let Proton rebuild the prefix", "steps": ["Switch to Proton Experimental, or reset the game's prefix so Proton installs Wine Mono again."] }],
+      "repair": "prefix-reset"
+    },
+    {
+      "id": "log.media",
+      "title": "Video playback is failing",
+      "severity": "warning",
+      "confidence": "possible",
+      "area": "game",
+      "any": ["err:mfplat", "MF_E_TOPO", "err:winegstreamer", "err:quartz", "MF_E_UNSUPPORTED"],
+      "explanation": "The game uses Windows Media Foundation for intro movies or cutscenes. Errors here usually mean black screens or hangs during videos.",
+      "fixes": [{ "title": "Try Proton Experimental", "steps": ["Video support improves often. Switch the game to Proton Experimental in Properties > Compatibility."] }]
+    },
+    {
+      "id": "log.audio",
+      "title": "The game could not open audio",
+      "severity": "warning",
+      "confidence": "likely",
+      "area": "game",
+      "any": ["err:winepulse", "err:alsa", "Failed to connect to PulseAudio", "pa_context_connect", "err:mmdevapi", "err:xaudio2", "err:dsound", "No audio device"],
+      "explanation": "Proton could not connect to your sound server, so the game may have no sound, crackle, or stop at startup when it looks for an audio device.",
+      "fixes": [{ "title": "Check your sound server", "steps": ["Make sure PipeWire or PulseAudio is running and an output device is selected, then restart the game."], "commands": ["systemctl --user status pipewire pipewire-pulse"] }]
+    },
+    {
+      "id": "log.display",
+      "title": "The game had trouble opening a window",
+      "severity": "warning",
+      "confidence": "possible",
+      "area": "graphics",
+      "any": ["Can't open display", "cannot open display", "err:x11drv", "err:winewayland", "X Error of failed request", "err:xrandr"],
+      "explanation": "Wine reported errors talking to the display server. This can cause a game to start without a window, at the wrong resolution, or on the wrong monitor.",
+      "fixes": [{ "title": "Try windowed mode or a different monitor setup", "steps": ["Switch the game to windowed or borderless mode, or disconnect extra monitors and try again."] }]
+    },
+    {
+      "id": "log.wined3d",
+      "title": "The game is drawing through WineD3D",
+      "severity": "info",
+      "confidence": "possible",
+      "area": "graphics",
+      "any": ["err:d3d:", "err:wined3d", "wined3d_adapter_init"],
+      "explanation": "WineD3D is Proton's slower OpenGL-based fallback. Games normally use DXVK. If this was not on purpose, the game may be much slower than it should be.",
+      "fixes": [{ "title": "Check launch options", "steps": ["Remove PROTON_USE_WINED3D=1 from the game's launch options if it is set."] }]
+    },
+    {
+      "id": "log.permission",
+      "title": "File permission errors",
+      "severity": "warning",
+      "confidence": "possible",
+      "area": "storage",
+      "any": ["Permission denied", "EACCES", "Read-only file system"],
+      "explanation": "Something could not read or write a file. If the path is inside the game, its prefix or the Steam library, the game may fail to save, update or start.",
+      "fixes": [{ "title": "Check the paths in the evidence", "steps": ["Look at the paths in the matching lines. Your user needs to own the Steam library and the game's prefix."] }]
+    },
+    {
+      "id": "log.nvapi",
+      "title": "The game looks for NVIDIA-only features",
+      "severity": "info",
+      "confidence": "possible",
+      "area": "graphics",
+      "any": ["nvapi64.dll", "nvapi.dll", "NVAPI"],
+      "explanation": "Some games use NVAPI for DLSS or Reflex. On NVIDIA cards Proton can provide it when asked to.",
+      "fixes": [{ "title": "Enable NVAPI on NVIDIA cards", "steps": ["Add PROTON_ENABLE_NVAPI=1 to the game's launch options in front of %command%."] }]
+    },
+    {
+      "id": "log.shader-cache",
+      "title": "Shader cache errors",
+      "severity": "info",
+      "confidence": "possible",
+      "area": "game",
+      "any": ["Fossilize ERROR", "Failed to open pipeline cache", "dxvk-cache: Failed"],
+      "explanation": "The shader cache helps reduce stutter. Errors here can mean the cache is damaged, which leads to extra stutter or, rarely, crashes.",
+      "repair": "shader-reset",
+      "fixes": [{ "title": "Reset the shader cache", "steps": ["Proton Doctor can move the game's shader cache aside so Steam rebuilds it."] }]
+    },
+    { "id": "noise.fixme", "title": "Wine 'fixme' notes", "severity": "harmless", "confidence": "confirmed", "any": ["fixme:"] },
+    { "id": "noise.preload", "title": "Steam overlay preload messages", "severity": "harmless", "confidence": "confirmed", "any": ["ERROR: ld.so: object", "cannot be preloaded"] },
+    { "id": "noise.ntlm", "title": "Missing NTLM authentication helper", "severity": "harmless", "confidence": "confirmed", "any": ["ntlm_auth", "err:winediag:SECUR32"] },
+    { "id": "noise.fontconfig", "title": "Fontconfig messages", "severity": "harmless", "confidence": "confirmed", "any": ["Fontconfig error", "Fontconfig warning"] },
+    { "id": "noise.game-drive", "title": "Proton game drive notes", "severity": "harmless", "confidence": "confirmed", "any": ["unable to use parent for game drive"] },
+    { "id": "noise.sync", "title": "Sync method notes", "severity": "harmless", "confidence": "confirmed", "any": ["fsync: up and running", "esync: up and running", "ntsync"] },
+    { "id": "noise.ole", "title": "COM / OLE warnings", "severity": "harmless", "confidence": "confirmed", "any": ["err:ole:", "err:combase:"] },
+    { "id": "noise.alsa", "title": "ALSA library notes", "severity": "harmless", "confidence": "confirmed", "any": ["ALSA lib "] },
+    { "id": "noise.gtk", "title": "Desktop toolkit warnings", "severity": "harmless", "confidence": "confirmed", "any": ["Gtk-WARNING", "GLib-GIO-WARNING", "GLib-WARNING", "dbus"] },
+    { "id": "noise.rlimit", "title": "Process priority notes", "severity": "harmless", "confidence": "confirmed", "any": ["RLIMIT_NICE", "RLIMIT_RTPRIO"] },
+    { "id": "noise.steam-client", "title": "Steam client chatter", "severity": "harmless", "confidence": "confirmed", "any": ["Game Recording -", "Adding process", "Removing process", "RunCommand: command exited unexpectedly: wpctl"] }
+  ]
+}
