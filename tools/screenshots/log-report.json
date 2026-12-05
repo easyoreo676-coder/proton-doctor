@@ -1,0 +1,259 @@
+{
+ "source": "/home/sam/steam-2350010.log",
+ "kind": "proton",
+ "lines": 1417,
+ "bytes": 88342,
+ "modified": null,
+ "truncated": false,
+ "findings": [
+  {
+   "rule": "log.device-lost",
+   "area": "graphics",
+   "severity": "critical",
+   "confidence": "likely",
+   "appid": 2350010,
+   "title": "The graphics card stopped responding",
+   "explanation": "The GPU hung or crashed while the game was running. Common causes are driver bugs, unstable overclocks, overheating, or a bug in the game or translation layer that the driver could not recover from.",
+   "evidence": [
+    {
+     "fact": "err:   DxvkDevice: Device lost (VK_ERROR_DEVICE_LOST)",
+     "source": "/home/sam/steam-2350010.log, line 1216"
+    }
+   ],
+   "fixes": [
+    {
+     "title": "Rule out the hardware",
+     "steps": [
+      "Remove any GPU overclock or undervolt.",
+      "Check the Performance page for high GPU temperatures while the game runs."
+     ],
+     "commands": []
+    },
+    {
+     "title": "Try a different Proton or driver version",
+     "steps": [
+      "Switch the game to Proton Experimental or an older Proton in its Properties > Compatibility.",
+      "Update your graphics driver."
+     ],
+     "commands": []
+    }
+   ],
+   "repair": null
+  },
+  {
+   "rule": "log.crash",
+   "area": "game",
+   "severity": "critical",
+   "confidence": "likely",
+   "appid": 2350010,
+   "title": "The game crashed",
+   "explanation": "The game hit an error it could not recover from. The log alone does not say why. Other findings in this diagnosis may point at the cause. If not, a different Proton version often helps.",
+   "evidence": [
+    {
+     "fact": "0124:err:seh:NtRaiseException Unhandled exception code c0000005 flags 0 addr 0x14012ab3c",
+     "source": "/home/sam/steam-2350010.log, line 1218"
+    }
+   ],
+   "fixes": [
+    {
+     "title": "Try a different Proton version",
+     "steps": [
+      "In Steam: game Properties > Compatibility > force a specific version. Try Proton Experimental first, then an older stable version."
+     ],
+     "commands": []
+    },
+    {
+     "title": "Check community reports",
+     "steps": [
+      "Search for the game on ProtonDB. Other players often list launch options or Proton versions that work."
+     ],
+     "commands": []
+    }
+   ],
+   "repair": null
+  },
+  {
+   "rule": "log.out-of-vram",
+   "area": "graphics",
+   "severity": "warning",
+   "confidence": "likely",
+   "appid": 2350010,
+   "title": "The game ran out of video memory",
+   "explanation": "The game asked for more graphics memory than was available. This causes crashes, missing textures or heavy stutter.",
+   "evidence": [
+    {
+     "fact": "err:   DxvkMemoryAllocator: Memory allocation failed",
+     "source": "/home/sam/steam-2350010.log, line 913"
+    }
+   ],
+   "fixes": [
+    {
+     "title": "Lower memory-heavy settings",
+     "steps": [
+      "Lower texture quality and resolution in the game's settings.",
+      "Close other programs that use the GPU, such as browsers with hardware acceleration."
+     ],
+     "commands": []
+    }
+   ],
+   "repair": null
+  },
+  {
+   "rule": "log.missing-dll",
+   "area": "game",
+   "severity": "warning",
+   "confidence": "likely",
+   "appid": 2350010,
+   "title": "Windows libraries the game needs are missing: MSVCP140.dll, VCRUNTIME140_1.dll",
+   "explanation": "The game tried to load Windows DLLs that are not in its folder or in the Proton prefix. If one of them is essential, the game exits during startup.",
+   "evidence": [
+    {
+     "fact": "0124:err:module:import_dll Library MSVCP140.dll (which is needed by L\"C:\\Program Files\\EmberHollow\\EmberHollow.exe\") not found",
+     "source": "/home/sam/steam-2350010.log, line 410"
+    },
+    {
+     "fact": "0124:err:module:import_dll Library VCRUNTIME140_1.dll (which is needed by L\"C:\\Program Files\\EmberHollow\\EmberHollow.exe\") not found",
+     "source": "/home/sam/steam-2350010.log, line 412"
+    }
+   ],
+   "fixes": [
+    {
+     "title": "Verify the game files",
+     "steps": [
+      "In Steam: right-click the game > Properties > Installed Files > Verify integrity of game files."
+     ],
+     "commands": []
+    },
+    {
+     "title": "Install the runtime with protontricks",
+     "steps": [
+      "Libraries like msvcp140 or d3dx9 come from Microsoft runtimes. protontricks can install them into the game's prefix, for example vcrun2022 or d3dx9."
+     ],
+     "commands": [
+      "protontricks 2350010 vcrun2022"
+     ]
+    }
+   ],
+   "repair": null
+  },
+  {
+   "rule": "log.wined3d",
+   "area": "graphics",
+   "severity": "info",
+   "confidence": "possible",
+   "appid": 2350010,
+   "title": "The game is drawing through WineD3D",
+   "explanation": "WineD3D is Proton's slower OpenGL-based fallback. Games normally use DXVK. If this was not on purpose, the game may be much slower than it should be.",
+   "evidence": [
+    {
+     "fact": "0134:err:d3d:wined3d_debug_callback 0x2f3c50: \"GL_INVALID_OPERATION error generated.\".",
+     "source": "/home/sam/steam-2350010.log, line 712"
+    }
+   ],
+   "fixes": [
+    {
+     "title": "Check launch options",
+     "steps": [
+      "Remove PROTON_USE_WINED3D=1 from the game's launch options if it is set."
+     ],
+     "commands": []
+    }
+   ],
+   "repair": null
+  },
+  {
+   "rule": "log.shader-cache",
+   "area": "game",
+   "severity": "info",
+   "confidence": "possible",
+   "appid": 2350010,
+   "title": "Shader cache errors",
+   "explanation": "The shader cache helps reduce stutter. Errors here can mean the cache is damaged, which leads to extra stutter or, rarely, crashes.",
+   "evidence": [
+    {
+     "fact": "Fossilize ERROR: Failed to open pipeline cache.",
+     "source": "/home/sam/steam-2350010.log, line 1115"
+    }
+   ],
+   "fixes": [
+    {
+     "title": "Reset the shader cache",
+     "steps": [
+      "Proton Doctor can move the game's shader cache aside so Steam rebuilds it."
+     ],
+     "commands": []
+    }
+   ],
+   "repair": {
+    "kind": "shader-reset",
+    "appid": 2350010
+   }
+  },
+  {
+   "rule": "log.unrecognised",
+   "area": "game",
+   "severity": "info",
+   "confidence": "investigate",
+   "appid": 2350010,
+   "title": "1 error line Proton Doctor does not recognise",
+   "explanation": "These lines mention an error but match no known pattern. Many are harmless, but if nothing else explains the problem, they are the place to look, or to share when asking for help.",
+   "evidence": [
+    {
+     "fact": "err:     Size:      268435456",
+     "source": "/home/sam/steam-2350010.log, line 915"
+    }
+   ],
+   "fixes": [],
+   "repair": null
+  }
+ ],
+ "noise": [
+  {
+   "title": "Wine 'fixme' notes",
+   "count": 1065
+  }
+ ],
+ "unknown_errors": 1,
+ "excerpt": [
+  {
+   "n": 410,
+   "text": "0124:err:module:import_dll Library MSVCP140.dll (which is needed by L\"C:\\Program Files\\EmberHollow\\EmberHollow.exe\") not found",
+   "tag": "warning"
+  },
+  {
+   "n": 412,
+   "text": "0124:err:module:import_dll Library VCRUNTIME140_1.dll (which is needed by L\"C:\\Program Files\\EmberHollow\\EmberHollow.exe\") not found",
+   "tag": "warning"
+  },
+  {
+   "n": 712,
+   "text": "0134:err:d3d:wined3d_debug_callback 0x2f3c50: \"GL_INVALID_OPERATION error generated.\".",
+   "tag": "info"
+  },
+  {
+   "n": 913,
+   "text": "err:   DxvkMemoryAllocator: Memory allocation failed",
+   "tag": "warning"
+  },
+  {
+   "n": 915,
+   "text": "err:     Size:      268435456",
+   "tag": "unknown"
+  },
+  {
+   "n": 1115,
+   "text": "Fossilize ERROR: Failed to open pipeline cache.",
+   "tag": "info"
+  },
+  {
+   "n": 1216,
+   "text": "err:   DxvkDevice: Device lost (VK_ERROR_DEVICE_LOST)",
+   "tag": "critical"
+  },
+  {
+   "n": 1218,
+   "text": "0124:err:seh:NtRaiseException Unhandled exception code c0000005 flags 0 addr 0x14012ab3c",
+   "tag": "critical"
+  }
+ ]
+}

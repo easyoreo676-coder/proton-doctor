@@ -1,5 +1,5 @@
 Name:           proton-doctor
-Version:        1.0.0
+Version:        1.0.1
 Release:        1%{?dist}
 Summary:        Find out why a Steam or Proton game won't run
 License:        GPL-3.0-or-later AND OFL-1.1

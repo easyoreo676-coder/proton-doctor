@@ -249,7 +249,7 @@ function settingsView() {
     </section>
     <section class="sec"><h2>Data</h2><p class="lede">History, backups, recordings and settings are stored in <span class="mono">${esc(typeof dir === "string" ? dir : "…")}</span>.</p>
       <div class="actions"><button class="ghost" data-act="clear-history" ${S.diags.length ? "" : "disabled"}>Clear diagnosis history</button></div></section>
-    <section class="sec"><h2>About</h2><p class="sub">Proton Doctor 1.0.0. Free software under the GPL 3.0 or later.</p></section>
+    <section class="sec"><h2>About</h2><p class="sub">Proton Doctor 1.0.1. Free software under the GPL 3.0 or later.</p></section>
   </div>`;
 }
 

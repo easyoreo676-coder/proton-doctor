@@ -1,0 +1,43 @@
+# Maintainer: Proton Doctor contributors
+# Builds from source. Most people want proton-doctor-bin instead.
+pkgname=proton-doctor
+pkgver=1.0.1
+pkgrel=1
+pkgdesc="Find out why a Linux game won't run, with evidence and reversible fixes"
+arch=('x86_64')
+url="https://github.com/easyoreo676-coder/proton-doctor"
+license=('GPL-3.0-or-later' 'OFL-1.1')
+depends=('webkit2gtk-4.1' 'gtk3' 'glibc' 'gcc-libs' 'hicolor-icon-theme')
+makedepends=('cargo')
+optdepends=('mangohud: frame-time recordings'
+            'lib32-mangohud: frame-time recordings for 32-bit games'
+            'mesa-utils: OpenGL details on the System health page'
+            'gamemode: the GameMode launch option'
+            'gamescope: the gamescope launch option')
+conflicts=('proton-doctor-bin')
+options=('!lto' '!debug')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP')
+
+prepare() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')"
+}
+
+build() {
+  cd "$pkgname-$pkgver"
+  export RUSTUP_TOOLCHAIN=stable
+  cargo build --frozen --release
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+  cargo test --frozen -p pd-core
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+  DESTDIR="$pkgdir" PREFIX=/usr sh packaging/install.sh
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

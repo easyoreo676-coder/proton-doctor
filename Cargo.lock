@@ -2208,7 +2208,7 @@ dependencies = [
 
 [[package]]
 name = "pd-core"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "ash",
  "libc",
@@ -2369,7 +2369,7 @@ dependencies = [
 
 [[package]]
 name = "proton-doctor"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "pd-core",
  "serde_json",

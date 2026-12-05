@@ -1,8 +1,63 @@
 # Proton Doctor
 
-Finds out why a Linux game won't run, shows the evidence, and explains how to fix it.
+**Find out why a Linux game won't run, with evidence and reversible fixes.**
 
-It reads your graphics drivers, Vulkan setup, Steam libraries, Proton prefixes and logs, then sorts what it finds into confirmed problems, likely causes, possible causes and things that need more investigation. Every finding carries the evidence it is based on.
+Your Linux games are broken. Find out why.
+
+Proton Doctor is a lightweight Linux gaming diagnostic tool built with Rust. It diagnoses Proton, Wine, Vulkan, graphics drivers and game-specific problems, explains each one with the evidence behind it, and offers fixes you can undo.
+
+<p align="center"><img src="docs/screenshots/overview.png" alt="Proton Doctor's overview: two problems found, with graphics, Steam, storage and games checked" width="880"></p>
+
+## Download
+
+Prebuilt packages are on the [Releases page](https://github.com/easyoreo676-coder/proton-doctor/releases/latest). Nothing to compile.
+
+| Your system | Install |
+| --- | --- |
+| **Arch**, Manjaro, EndeavourOS, CachyOS | `yay -S proton-doctor-bin` (or `paru -S proton-doctor-bin`) |
+| **Ubuntu**, Debian, Linux Mint, Pop!_OS | Download [`proton-doctor_amd64.deb`](https://github.com/easyoreo676-coder/proton-doctor/releases/latest/download/proton-doctor_amd64.deb) and open it, or see below |
+| **Fedora**, Nobara | `sudo dnf install https://github.com/easyoreo676-coder/proton-doctor/releases/latest/download/proton-doctor.x86_64.rpm` |
+| **Steam Deck**, Bazzite, SteamOS, anything else | Download [`Proton_Doctor-x86_64.AppImage`](https://github.com/easyoreo676-coder/proton-doctor/releases/latest/download/Proton_Doctor-x86_64.AppImage), make it executable, run it |
+
+Ubuntu and Debian from a terminal:
+
+```bash
+curl -LO https://github.com/easyoreo676-coder/proton-doctor/releases/latest/download/proton-doctor_amd64.deb
+```
+
+```bash
+sudo apt install ./proton-doctor_amd64.deb
+```
+
+AppImage from a terminal:
+
+```bash
+curl -LO https://github.com/easyoreo676-coder/proton-doctor/releases/latest/download/Proton_Doctor-x86_64.AppImage
+```
+
+```bash
+chmod +x Proton_Doctor-x86_64.AppImage && ./Proton_Doctor-x86_64.AppImage
+```
+
+On a **Steam Deck**, switch to Desktop Mode, download the AppImage in the browser, then in Dolphin right-click it > Properties > Permissions > *Is executable*, and double-click it. Nothing on the read-only system is touched.
+
+The `.deb` needs Ubuntu 22.04 or Debian 12 or newer, the `.rpm` Fedora 43 or newer. Each release lists SHA-256 checksums in `SHA256SUMS`.
+
+## Who it's for
+
+- **Steam and Proton players** whose game shows a black screen, closes after a few seconds, or stutters, and who want to know why before trying random launch options.
+- **Steam Deck and handheld owners** who want answers without a terminal session.
+- **People who help others** on r/linux_gaming, ProtonDB and the Steam forums, who need a clean, redacted report instead of a 40,000-line log.
+
+## See it
+
+| | |
+| --- | --- |
+| <img src="docs/screenshots/diagnosis.png" alt="A game diagnosis: problems found, with the crash, device loss and missing libraries listed by severity and confidence" width="440"><br>**Game diagnosis.** Reads the game's Proton and Steam logs, checks its prefix and files, and ranks what it finds. | <img src="docs/screenshots/repair.png" alt="Repair confirmation dialog listing the exact folder that will be moved and where the backup goes" width="440"><br>**Repair confirmation.** Every fix shows its exact changes first, keeps a backup and can be undone. |
+| <img src="docs/screenshots/performance.png" alt="Live CPU, GPU, memory and pressure readings, with measured facts separated from possible explanations" width="440"><br>**Performance monitoring.** Live readings, with measurements kept apart from guesses. | <img src="docs/screenshots/log-analyzer.png" alt="Log analyzer showing a Proton log with 6 problems found and 1,065 harmless messages hidden" width="440"><br>**Log analyzer.** Real problems first, harmless Wine noise counted and hidden. |
+| <img src="docs/screenshots/frametimes.png" alt="MangoHud recording analysis with average FPS, 1% and 0.1% lows and a frame-time chart" width="440"><br>**Frame times.** MangoHud recordings with 1% and 0.1% lows and hitches. | <img src="docs/screenshots/system.png" alt="System health page with hardware, operating system, graphics and Vulkan details" width="440"><br>**System health.** Drivers, Vulkan, 32-bit libraries, Steam and storage at a glance. |
+
+Screenshots use sample data. The log and frame-time pages show Proton Doctor's real analysis of a sample Proton log and MangoHud recording. `node tools/screenshots/capture.mjs` regenerates them.
 
 ## What it does
 
@@ -30,41 +85,59 @@ It reads your graphics drivers, Vulkan setup, Steam libraries, Proton prefixes a
 - Commands that need root are only shown, never run.
 - Repairs refuse to run while Steam is open, never delete game files (folders are renamed with a `.pd-backup-<time>` suffix), and say "applied and checked" only after reading the change back.
 
-## Install
+## Build from source
+
+Only needed if there is no package for your system, or you want to change the code. Build packages on the distribution they are for: the binary links against that system's glibc and WebKitGTK, so a build from a newer distribution will not start on an older one.
 
 ### Ubuntu, Debian, Linux Mint, Pop!_OS
 
 Ubuntu 22.04 or newer, Debian 12 or newer.
 
-```
+```bash
 sudo apt install build-essential curl pkg-config libwebkit2gtk-4.1-dev libgtk-3-dev libsoup-3.0-dev libjavascriptcoregtk-4.1-dev
+```
+
+```bash
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
-sh packaging/deb.sh
-sudo apt install ./target/deb/proton-doctor_1.0.0_amd64.deb
+```
+
+```bash
+sh packaging/deb.sh && sudo apt install ./target/deb/proton-doctor_*_amd64.deb
 ```
 
 The Rust in Ubuntu's own repositories is too old for Tauri 2, so use rustup.
 
 ### Fedora, Nobara, Bazzite (in a toolbox)
 
-Fedora 39 or newer.
-
-```
+```bash
 sudo dnf install cargo rust gcc rpm-build desktop-file-utils webkit2gtk4.1-devel gtk3-devel libsoup3-devel javascriptcoregtk4.1-devel
-sh packaging/rpm.sh
-sudo dnf install ./target/rpm/RPMS/x86_64/proton-doctor-1.0.0-1.*.rpm
 ```
 
-### Arch and anything else
-
-```
-sudo pacman -S --needed base-devel rust webkit2gtk-4.1
-sh packaging/install.sh
+```bash
+sh packaging/rpm.sh && sudo dnf install ./target/rpm/RPMS/x86_64/proton-doctor-*.rpm
 ```
 
-`install.sh` builds and installs into `~/.local` (binary, app menu entry and icon). Set `PREFIX=/usr/local` and run it with sudo for a system-wide install.
+### Arch
 
-Build packages on the distribution they are for. The binary links against that system's glibc and WebKitGTK, so a build from a newer distribution will not start on an older one.
+`yay -S proton-doctor` builds from source through the AUR. By hand:
+
+```bash
+sudo pacman -S --needed base-devel rust webkit2gtk-4.1 && sh packaging/install.sh
+```
+
+### Anywhere
+
+`sh packaging/install.sh` builds and installs into `~/.local` (binary, app menu entry and icon). Set `PREFIX=/usr/local` and run it with sudo for a system-wide install. `sh packaging/appimage.sh` builds an AppImage (needs Node.js for the Tauri CLI) and `sh packaging/tarball.sh` a prebuilt tarball.
+
+### Making a release
+
+Bump the version in `app/Cargo.toml`, `core/Cargo.toml`, `app/tauri.conf.json` and `packaging/proton-doctor.spec`, then push a matching tag:
+
+```bash
+git tag v1.0.1 && git push origin v1.0.1
+```
+
+The [Release workflow](.github/workflows/release.yml) tests the code, builds the `.deb`, AppImage and tarball on Ubuntu 22.04 and the `.rpm` on Fedora, and publishes them with checksums to GitHub Releases. With an `AUR_SSH_PRIVATE_KEY` secret and `AUR_USERNAME` and `AUR_EMAIL` variables set, it also updates `proton-doctor-bin` on the AUR. The PKGBUILDs are in `packaging/aur/`.
 
 ## Command line
 
@@ -153,7 +226,9 @@ Log rules are JSON. Drop a pack into `~/.local/share/proton-doctor/rules/` or im
 | `rules/log-patterns.json` | Built-in log rules |
 | `app/` | Tauri shell |
 | `ui/` | Interface, plain HTML, CSS and JS |
-| `packaging/` | Desktop entry, install script, .deb and .rpm builds |
+| `packaging/` | Desktop entry, install script, .deb, .rpm, AppImage, tarball and AUR builds |
+| `tools/screenshots/` | Renders the README screenshots from the real interface with sample data |
+| `.github/workflows/release.yml` | Builds every package and publishes a release when a tag is pushed |
 
 Run the tests with `cargo test -p pd-core`.
 
